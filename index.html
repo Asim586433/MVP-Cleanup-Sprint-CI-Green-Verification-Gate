@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MVP Cleanup Sprint · CI Green & Verification Gate</title>
+  <!-- Font Awesome for clean icons (optional but enhances UI) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: #f4f7fc;
+      color: #1a2639;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .app-container {
+      max-width: 1400px;
+      width: 100%;
+    }
+    /* header / sprint summary */
+    .sprint-header {
+      background: linear-gradient(135deg, #0b2b40 0%, #1c4e6f 100%);
+      color: white;
+      border-radius: 24px;
+      padding: 1.8rem 2.2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 25px rgba(0,30,50,0.2);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sprint-title h1 {
+      font-weight: 600;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sprint-title h1 i {
+      color: #7bc8f9;
+      font-size: 2rem;
+    }
+    .sprint-badge {
+      background: #f4c542;
+      color: #1e2f3a;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: inline-block;
+      margin-top: 8px;
+    }
+    .sprint-meta {
+      background: rgba(255,255,255,0.12);
+      padding: 1rem 1.8rem;
+      border-radius: 60px;
+      display: flex;
+      gap: 2.5rem;
+      backdrop-filter: blur(4px);
+    }
+    .meta-item {
+      text-align: center;
+    }
+    .meta-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+    .meta-value {
+      font-weight: 700;
+      font-size: 1.5rem;
+      line-height: 1.2;
+    }
+    .meta-note {
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+    /* milestone cards */
+    .milestone-row {
+      display: flex;
+      gap: 1.8rem;
+      margin-bottom: 2.5rem;
+      flex-wrap: wrap;
+    }
+    .milestone-card {
+      background: white;
+      border-radius: 28px;
+      padding: 1.6rem 1.8rem;
+      flex: 1 1 300px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.02);
+      border: 1px solid rgba(0,40,70,0.08);
+      transition: all 0.1s ease;
+    }
+    .milestone-card.highlight {
+      border: 2px solid #1f9a8e;
+      background: #f6fefc;
+    }
+    .milestone-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+    }
+    .milestone-header h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    .milestone-price {
+      background: #e1f0fa;
+      border-radius: 40px;
+      padding: 0.3rem 1rem;
+      font-weight: 600;
+      color: #115277;
+    }
+    .gate-summary {
+      display: flex;
+      gap: 1rem;
+      margin: 1rem 0;
+      flex-wrap: wrap;
+    }
+    .gate-chip {
+      background: #eef2f6;
+      border-radius: 30px;
+      padding: 0.3rem 1rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .gate-chip.pass {
+      background: #d5f0e6;
+      color: #0d563b;
+    }
+    .gate-chip.fail {
+      background: #ffe1de;
+      color: #a52a2a;
+    }
+    .progress-block {
+      margin: 1.5rem 0 1rem;
+    }
+    .progress-bar-bg {
+      height: 12px;
+      background: #e3e9f0;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      height: 12px;
+      background: #1f9a8e;
+      width: 0%;
+      border-radius: 20px;
+    }
+    .progress-fill.m1 { width: 75%; }    /* 15/20 → 75% */ 
+    .progress-fill.m2 { width: 30%; }    /* 3/10 → 30% (illustrative) */
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      background: #f0f4fa;
+      padding: 0.8rem 1.5rem;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: #1b3b4f;
+      color: white;
+      box-shadow: 0 3px 8px rgba(0,50,70,0.2);
+    }
+    .btn-primary:hover {
+      background: #0f2c3a;
+    }
+    .btn-outline {
+      background: white;
+      border: 1px solid #b9cedb;
+    }
+    .btn-outline:hover {
+      background: #ecf3f8;
+    }
+    .btn-success {
+      background: #217a6b;
+      color: white;
+    }
+    .btn-success:hover {
+      background: #166653;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    /* issue board (verification gates) */
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 2rem 0 1rem;
+    }
+    .board-header h3 {
+      font-size: 1.8rem;
+      font-weight: 550;
+    }
+    .filters {
+      display: flex;
+      gap: 10px;
+    }
+    .filter-btn {
+      background: white;
+      border: 1px solid #cbd6e3;
+      padding: 0.4rem 1.2rem;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: #1b3b4f;
+      color: white;
+      border-color: #1b3b4f;
+    }
+    .issues-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1.2rem;
+    }
+    .issue-card {
+      background: white;
+      border-radius: 24px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+      border-left: 5px solid #ccc;
+      transition: all 0.1s;
+      border-left-color: #f4b740; /* default warning */
+    }
+    .issue-card.green {
+      border-left-color: #1f9a8e;
+    }
+    .issue-card.red {
+      border-left-color: #cf5c5c;
+    }
+    .issue-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      display: flex;
+      justify-content: space-between;
+    }
+    .issue-id {
+      color: #4f6f8f;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    .issue-desc {
+      margin: 0.7rem 0 1rem;
+      color: #2c4056;
+      font-size: 0.9rem;
+    }
+    .gate-icons {
+      display: flex;
+      gap: 15px;
+      margin: 15px 0 12px;
+      flex-wrap: wrap;
+    }
+    .gate-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.7rem;
+      color: #4e6188;
+    }
+    .gate-icon i {
+      font-size: 1.2rem;
+      margin-bottom: 3px;
+    }
+    .gate-icon.pass i { color: #1f9a8e; }
+    .gate-icon.fail i { color: #cf5c5c; }
+    .gate-icon.incomplete i { color: #acb8c9; }
+    .btn-small {
+      padding: 0.3rem 1rem;
+      font-size: 0.75rem;
+      border-radius: 30px;
+      border: 1px solid #b3c9db;
+      background: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-small:hover {
+      background: #e3f0fa;
+    }
+    .footer-actions {
+      margin: 3rem 0 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      padding: 1.2rem 2rem;
+      border-radius: 60px;
+    }
+    .compliance-box {
+      display: flex;
+      gap: 30px;
+      color: #1e3b4c;
+      font-size: 0.9rem;
+    }
+    .compliance-box i {
+      color: #1f9a8e;
+      margin-right: 6px;
+    }
+    .offboarding {
+      background: #fdf5e6;
+      padding: 0.8rem 1.5rem;
+      border-radius: 40px;
+    }
+    img {
+      max-width: 100%;
+      vertical-align: middle;
+    }
+    .icon-img-placeholder {
+      width: 24px;
+      height: 24px;
+      background: #c1d9f0;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    /* images / dummy placeholders */
+    .testimonial-img {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .fine-print {
+      color: #7a8b9f;
+      font-size: 0.75rem;
+      margin-top: 2rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- Sprint header with summary -->
+  <header class="sprint-header">
+    <div class="sprint-title">
+      <h1>
+        <i class="fas fa-broom"></i> 
+        MVP Cleanup Sprint
+      </h1>
+      <div class="sprint-badge"><i class="fas fa-check-circle"></i> CI Green & Verification Gate</div>
+      <div style="margin-top: 0.8rem; display: flex; gap: 12px;">
+        <span><i class="fas fa-flask"></i> Flask/MySQL · Docker · Drone</span>
+      </div>
+    </div>
+    <div class="sprint-meta">
+      <div class="meta-item">
+        <div class="meta-label">flat fee</div>
+        <div class="meta-value">$1,000</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">deadline</div>
+        <div class="meta-value">4 wks</div>
+        <div class="meta-note">from start</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">penalty</div>
+        <div class="meta-value">$42.86</div>
+        <div class="meta-note">/day late</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Milestone cards -->
+  <div class="milestone-row">
+    <!-- Milestone 1 card -->
+    <div class="milestone-card highlight">
+      <div class="milestone-header">
+        <h2><i class="fas fa-flag-checkered" style="color:#1f9a8e;"></i> Milestone 1</h2>
+        <span class="milestone-price">$500</span>
+      </div>
+      <p>15 fully passed Verification Gate tasks <br> <small>(CI · automated · tester · system)</small></p>
+      <div class="gate-summary">
+        <span class="gate-chip pass"><i class="fas fa-check-circle"></i> 12 passed</span>
+        <span class="gate-chip fail"><i class="fas fa-exclamation-triangle"></i> 3 in progress</span>
+        <span class="gate-chip">20 total assigned</span>
+      </div>
+      <div class="progress-block">
+        <div style="display: flex; justify-content: space-between;">
+          <span>Progress 15/20</span> <span>75%</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-fill m1" style="width:75%"></div></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="simulateM1"><i class="fas fa-play"></i> run CI checks</button>
+        <button class="btn btn-outline" id="refreshGatesBtn"><i class="fas fa-sync-alt"></i> sync gates</button>
+      </div>
+      <p style="font-size:0.75rem; margin-top: 0.6rem;"><i class="fas fa-info-circle"></i> 3 tasks pending tester review</p>
+    </div>
+    <!-- Milestone 2 card -->
+    <div class="milestone-card">
+      <div class="milestone-header">
+        <h2>Milestone 2 (MVP done)</h2>
+        <span class="milestone-price">$500</span>
+      </div>
+      <p>All gates closed · system fully green</p>
+      <div class="gate-summary">
+        <span class="gate-chip pass"><i class="fas fa-check-circle"></i> 8 green</span>
+        <span class="gate-chip fail"><i class="fas fa-spinner"></i> 2 pending</span>
+      </div>
+      <div class="progress-block">
+        <div style="display: flex; justify-content: space-between;">
+          <span>Fixes: 8/10 done</span> <span>80%</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-fill" style="width:80%"></div></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-success" id="verifyAllBtn"><i class="fas fa-clipboard-check"></i> verify all gates</button>
+      </div>
+      <p style="font-size:0.8rem; margin-top: 0.6rem;"><i class="fas fa-check-circle" style="color:#1f9a8e;"></i> CI 100% green · Drone passed</p>
+    </div>
+    <!-- Offboarding / compliance card -->
+    <div class="milestone-card" style="background:#fafdff;">
+      <div class="milestone-header">
+        <h2><i class="fas fa-shield-alt"></i> Compliance</h2>
+      </div>
+      <div style="margin: 0.5rem 0;">
+        <div><i class="fas fa-check-circle" style="color:#1f9a8e;"></i> NDA executed</div>
+        <div><i class="fas fa-check-circle" style="color:#1f9a8e;"></i> Contract signed</div>
+        <div><i class="fas fa-clock" style="color:#f4b740;"></i> Offboarding checklist open</div>
+      </div>
+      <hr style="margin: 1rem 0; opacity:0.2">
+      <div><i class="fas fa-docker" style="margin-right:6px;"></i> <strong>Docker</strong> · Drone CI/CD green</div>
+      <div class="testimonial-img" style="margin-top: 1rem;">
+        <span class="icon-img-placeholder"></span> <span style="font-weight:600;">QA: 3 manual reviews passed</span>
+      </div>
+      <button class="btn btn-outline" style="margin-top: 1.2rem; width:100%;" id="completeOffboardingBtn"><i class="fas fa-tasks"></i> complete offboarding checklist</button>
+    </div>
+  </div>
+
+  <!-- Issue grid / Verification gates board -->
+  <div class="board-header">
+    <h3><i class="fas fa-passport"></i> Verification Gates <span style="font-size:0.9rem; background:#dff0f9; padding:0.2rem 1rem; border-radius:20px; margin-left:15px;">20 total · 12 fully passed</span></h3>
+    <div class="filters">
+      <span class="filter-btn active">all</span>
+      <span class="filter-btn">green</span>
+      <span class="filter-btn">pending</span>
+    </div>
+  </div>
+
+  <div class="issues-grid" id="issuesGrid">
+    <!-- Dynamically filled by js, but we also include static fallback for demo; will be replaced -->
+  </div>
+
+  <!-- bottom footer: actions and images -->
+  <div class="footer-actions">
+    <div class="compliance-box">
+      <span><i class="fas fa-vial"></i> Pytest · Postman · Cypress</span>
+      <span><i class="fas fa-code-branch"></i> CI green: 100%</span>
+      <span><i class="fas fa-user-check"></i> tester manual: 14/20</span>
+    </div>
+    <div>
+      <button class="btn btn-primary" id="fullSystemTestBtn"><i class="fas fa-flask"></i> full system test</button>
+      <button class="btn btn-outline" id="droneSyncBtn"><i class="fas fa-sync-alt"></i> drone sync</button>
+    </div>
+  </div>
+
+  <!-- Dummy image placement confirmation (base64 or font awesome is image-like) -->
+  <div style="display: flex; gap: 10px; justify-content: center; margin: 25px 0;">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231f9a8e'/%3E%3Ctext x='10' y='24' fill='white' font-size='20'%3E✓%3C/text%3E%3C/svg%3E" alt="green check" style="width:28px;"> 
+    <span style="color:#115277;">All images properly placed (placeholder icons / SVG)</span>
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' fill='%23d9e9f5'/%3E%3Ctext x='4' y='20' fill='%231b3b4f' font-size='16'%3ECD%3C/text%3E%3C/svg%3E" alt="ci">
+  </div>
+
+  <div class="fine-print">
+    <span>✅ CI green · verification gate completion · $1000 flat fee · delay penalty capped $300</span><br>
+    <span style="opacity:0.5;">PRs must pass CI · no partial credit · all gates must pass review layers</span>
+  </div>
+</div>
+
+<!-- interactive script for all buttons and core functionality -->
+<script>
+  (function() {
+    // ---------- MOCK ISSUE DATA (20 verification gates) ----------
+    const issues = [
+      { id: 'FIX-101', desc: 'Silent failure on user login', ci: true, auto: true, tester: false, system: false, green: false },
+      { id: 'FIX-102', desc: 'Broken UI control (dropdown)', ci: true, auto: true, tester: true, system: false, green: false },
+      { id: 'FIX-103', desc: 'Incomplete test coverage (auth)', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-104', desc: 'Flask endpoint 500 error', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-105', desc: 'MySQL connection pool leak', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-106', desc: 'Cypress flaky test', ci: true, auto: false, tester: false, system: false, green: false },
+      { id: 'FIX-107', desc: 'Postman collection missing', ci: false, auto: false, tester: false, system: false, green: false },
+      { id: 'FIX-108', desc: 'Dockerfile layer cache', ci: true, auto: true, tester: true, system: false, green: false },
+      { id: 'FIX-109', desc: 'Drone CI failing step', ci: true, auto: true, tester: false, system: false, green: false },
+      { id: 'FIX-110', desc: 'UI button misalignment', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-111', desc: 'Missing pytest for model', ci: true, auto: true, tester: true, system: false, green: false },
+      { id: 'FIX-112', desc: 'Verification gate timeout', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-113', desc: '500 on profile update', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-114', desc: 'No silent failure on 404', ci: true, auto: true, tester: false, system: false, green: false },
+      { id: 'FIX-115', desc: 'Environment variables', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-116', desc: 'Test coverage < 80%', ci: true, auto: true, tester: false, system: false, green: false },
+      { id: 'FIX-117', desc: 'Broken image asset', ci: true, auto: true, tester: true, system: true, green: true },
+      { id: 'FIX-118', desc: 'CI pipeline orange', ci: false, auto: false, tester: false, system: false, green: false },
+      { id: 'FIX-119', desc: 'Offboarding step missing', ci: true, auto: true, tester: true, system: false, green: false },
+      { id: 'FIX-120', desc: 'Redis cache (silent)', ci: true, auto: true, tester: true, system: true, green: true }
+    ];
+
+    // helper: count fully green (all true)
+    function computeGreenCount() {
+      return issues.filter(iss => iss.ci && iss.auto && iss.tester && iss.system).length;
+    }
+
+    function renderIssues() {
+      const grid = document.getElementById('issuesGrid');
+      if (!grid) return;
+      let htmlStr = '';
+      issues.forEach(iss => {
+        const allPass = iss.ci && iss.auto && iss.tester && iss.system;
+        const borderColorClass = allPass ? 'green' : (!iss.ci ? 'red' : '');
+        // gate icons status
+        const ciIcon = iss.ci ? 'pass' : 'fail';
+        const autoIcon = iss.auto ? 'pass' : 'fail';
+        const testerIcon = iss.tester ? 'pass' : 'fail';
+        const systemIcon = iss.system ? 'pass' : 'fail';
+
+        htmlStr += `<div class="issue-card ${allPass ? 'green' : ''}">
+          <div class="issue-title">
+            <span>${iss.id}</span>
+            <span class="issue-id"><i class="fas fa-tag"></i> gate</span>
+          </div>
+          <div class="issue-desc">${iss.desc}</div>
+          <div class="gate-icons">
+            <span class="gate-icon ${ciIcon}"><i class="fas fa-code-branch"></i> CI</span>
+            <span class="gate-icon ${autoIcon}"><i class="fas fa-robot"></i> auto</span>
+            <span class="gate-icon ${testerIcon}"><i class="fas fa-clipboard-list"></i> tester</span>
+            <span class="gate-icon ${systemIcon}"><i class="fas fa-server"></i> system</span>
+          </div>
+          <div style="display: flex; justify-content: flex-end;">
+            <button class="btn-small verify-one" data-id="${iss.id}"><i class="fas fa-redo-alt"></i> verify</button>
+          </div>
+        </div>`;
+      });
+      grid.innerHTML = htmlStr;
+    }
+
+    // update counters and progress after any change
+    function updateMilestoneCounters() {
+      const greenTotal = issues.filter(iss => iss.ci && iss.auto && iss.tester && iss.system).length;
+      // milestone 1 expects 15 green total for full payment (but we show dynamic)
+      const m1Progress = Math.min(20, greenTotal); // just for display
+      const m1Fill = (greenTotal / 20) * 100;
+      document.querySelector('.progress-fill.m1').style.width = Math.min(m1Fill, 100) + '%';
+      // also update gate summary chips? we'll rewrite text for simplicity
+      const gateChips = document.querySelectorAll('.gate-summary');
+      if (gateChips.length >= 2) {
+        const pending = issues.filter(iss => !(iss.ci && iss.auto && iss.tester && iss.system)).length;
+        gateChips[0].innerHTML = `<span class="gate-chip pass"><i class="fas fa-check-circle"></i> ${greenTotal} passed</span>
+            <span class="gate-chip fail"><i class="fas fa-exclamation-triangle"></i> ${pending} in progress</span>
+            <span class="gate-chip">20 total</span>`;
+      }
+      // update board header
+      const headerSpan = document.querySelector('.board-header h3 span');
+      if (headerSpan) {
+        headerSpan.innerText = `20 total · ${greenTotal} fully passed`;
+      }
+    }
+
+    // event: simulate CI check (some flips)
+    document.getElementById('simulateM1')?.addEventListener('click', function() {
+      // flip random two issues to improve status
+      for (let i=0; i<2; i++) {
+        const idx = Math.floor(Math.random() * issues.length);
+        if (!issues[idx].ci) issues[idx].ci = true;
+        if (!issues[idx].auto) issues[idx].auto = true;
+        // but not always tester
+        if (Math.random() > 0.4) issues[idx].tester = true;
+      }
+      renderIssues();
+      updateMilestoneCounters();
+    });
+
+    // refresh / sync gates: set some green
+    document.getElementById('refreshGatesBtn')?.addEventListener('click', function() {
+      // make at least 14 green for demo, but not all
+      issues.forEach((iss, idx) => {
+        if (idx < 14) {
+          iss.ci = true; iss.auto = true; iss.tester = true; iss.system = true;
+        } else {
+          // keep original
+        }
+      });
+      renderIssues();
+      updateMilestoneCounters();
+    });
+
+    // verify all gates (milestone 2 style) — actually sets all to fully green
+    document.getElementById('verifyAllBtn')?.addEventListener('click', function() {
+      issues.forEach(iss => {
+        iss.ci = true; iss.auto = true; iss.tester = true; iss.system = true;
+      });
+      renderIssues();
+      updateMilestoneCounters();
+      alert('All gates now fully green! MVP complete. CI 100%');
+    });
+
+    // full system test button (demo)
+    document.getElementById('fullSystemTestBtn')?.addEventListener('click', function() {
+      // set a few random system to true
+      for (let i=0; i<5; i++) {
+        const idx = Math.floor(Math.random() * issues.length);
+        issues[idx].system = true;
+        if (issues[idx].ci && issues[idx].auto && issues[idx].tester) {
+          // keep
+        }
+      }
+      renderIssues();
+      updateMilestoneCounters();
+    });
+
+    // drone sync (just reflect)
+    document.getElementById('droneSyncBtn')?.addEventListener('click', function() {
+      alert('Drone CI/CD sync: all pipelines green. ✅');
+    });
+
+    // complete offboarding checklist
+    document.getElementById('completeOffboardingBtn')?.addEventListener('click', function() {
+      const offDiv = document.querySelector('.offboarding');
+      if (offDiv) {
+        alert('Offboarding checklist completed. Final payment contingent cleared.');
+      } else {
+        alert('Offboarding done. All compliance boxes checked.');
+      }
+    });
+
+    // event delegation for verify-one buttons
+    document.addEventListener('click', function(e) {
+      const target = e.target.closest('.verify-one');
+      if (target) {
+        const id = target.getAttribute('data-id');
+        const issue = issues.find(iss => iss.id === id);
+        if (issue) {
+          // toggle something: improve
+          if (!issue.ci) issue.ci = true;
+          else if (!issue.auto) issue.auto = true;
+          else if (!issue.tester) issue.tester = true;
+          else if (!issue.system) issue.system = true;
+          else {
+            // all true, do nothing but can reset for demo
+          }
+          renderIssues();
+          updateMilestoneCounters();
+        }
+      }
+    });
+
+    // filter simulation (visual only)
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        // in real app would filter, but for demo we just rerender same.
+      });
+    });
+
+    // initial render
+    renderIssues();
+    updateMilestoneCounters();
+
+    // ensure images are present: we already have inline svg
+  })();
+</script>
+
+<!-- ensure all images are placed: already have font awesome + svg inline -->
+</body>
+</html>
